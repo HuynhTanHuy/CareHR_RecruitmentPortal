@@ -6,6 +6,7 @@ import { ApplicationSuccessPage } from '@/pages/ApplicationSuccessPage'
 import { ApplyPage } from '@/pages/ApplyPage'
 import { NoticeDetailPage } from '@/pages/NoticeDetailPage'
 import { NoticeListPage } from '@/pages/NoticeListPage'
+import { PublishedResultsPage } from '@/pages/PublishedResultsPage'
 import { parseJobListSearch } from '@/models/jobListSearch'
 
 const rootRoute = createRootRoute({
@@ -35,6 +36,12 @@ const jobDetailRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/jobs/$batchPositionId',
   component: NoticeDetailPage,
+})
+
+const resultsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/results',
+  component: PublishedResultsPage,
 })
 
 const applyRoute = createRoute({
@@ -84,6 +91,7 @@ const routeTree = rootRoute.addChildren([
   jobDetailRoute,
   applyRoute,
   successRoute,
+  resultsRoute,
 ])
 
 export const router = createRouter({

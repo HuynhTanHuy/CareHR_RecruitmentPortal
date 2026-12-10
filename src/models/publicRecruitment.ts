@@ -421,3 +421,9 @@ export const MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 export function allowsPortalApplications(codes?: string | null): boolean {
   return (codes ?? '').split(',').some((code) => ['portal', 'online'].includes(code.trim().toLowerCase()))
 }
+
+export type Notice = { noticeId: string; title: string }
+export type Screening = { trackingCode: string; fullName: string; positionTitle: string; result: number }
+export type Score = { roundId: string; roundName: string; positionId: string; positionTitle: string; trackingCode: string; fullName: string; score: number | null; outcome: number | null; isAbsent: boolean; publishedAt: string; requestDeadlineAt?: string | null }
+export type Final = { positionId: string; positionTitle: string; trackingCode: string; fullName: string; publishedAt: string }
+export type Published = Notice & { screeningPublishedAt?: string | null; screening: Screening[]; scores: Score[]; final: Final[] }

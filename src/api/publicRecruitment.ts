@@ -1,6 +1,8 @@
 import { apiClient, toRequestError, unwrapResult } from '@/api/client'
 import type {
   ApiResult,
+  Notice,
+  Published,
   PublicJobDetail,
   PublicJobList,
   PublicQualificationPayload,
@@ -182,5 +184,23 @@ export async function submitPublicApplication(
     return unwrapResult(response.data)
   } catch (error) {
     throw toRequestError(error, 'Không gửi được hồ sơ. Vui lòng thử lại.')
+  }
+}
+
+export async function getPublishedResultsNotices(): Promise<Notice[]> {
+  try {
+    const response = await apiClient.get<ApiResult<Notice[]>>(`${NOTICES_URL}/published-results`)
+    return unwrapResult(response.data)
+  } catch (error) {
+    throw toRequestError(error, 'Không tải được danh sách kết quả.')
+  }
+}
+
+export async function getPublishedResults(noticeId: string): Promise<Published> {
+  try {
+    const response = await apiClient.get<ApiResult<Published>>(`${NOTICES_URL}/${noticeId}/published-results`)
+    return unwrapResult(response.data)
+  } catch (error) {
+    throw toRequestError(error, 'Không tải được kết quả công bố.')
   }
 }
