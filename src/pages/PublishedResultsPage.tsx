@@ -19,6 +19,7 @@ import {
   getPublishedResultsNotices,
   lookupPublishedResults,
 } from '@/api/publicRecruitment'
+import { canShowPortalRegrading, PortalRegradingPanel } from '@/components/PortalRegradingPanel'
 import { PageError, PageLoading } from '@/components/StateViews'
 import type { Final, Score, Screening } from '@/models/publicRecruitment'
 import {
@@ -35,7 +36,9 @@ import {
 
 export function PublishedResultsPage() {
   const [lookupInput, setLookupInput] = useState('')
+  const [identityInput, setIdentityInput] = useState('')
   const [submittedCode, setSubmittedCode] = useState<string>()
+  const [submittedIdentity, setSubmittedIdentity] = useState<string>()
   const [chosenNoticeId, setChosenNoticeId] = useState<string>()
   const [listNoticeId, setListNoticeId] = useState<string>()
   const [position, setPosition] = useState<string>()
@@ -48,9 +51,9 @@ export function PublishedResultsPage() {
   })
 
   const lookup = useQuery({
-    queryKey: ['published-results-lookup', submittedCode],
-    enabled: !!submittedCode,
-    queryFn: () => lookupPublishedResults(submittedCode!),
+    queryKey: ['published-results-lookup', submittedCode, submittedIdentity],
+    enabled: !!submittedCode && !!submittedIdentity,
+    queryFn: () => lookupPublishedResults(submittedCode!, submittedIdentity!),
   })
 
   const matches = lookup.data ?? []
@@ -104,8 +107,10 @@ export function PublishedResultsPage() {
 
   const runLookup = () => {
     const code = lookupInput.trim()
+    const identity = identityInput.trim()
     setChosenNoticeId(undefined)
     setSubmittedCode(code || undefined)
+    setSubmittedIdentity(identity || undefined)
   }
 
   const personal = useMemo(() => {
@@ -124,7 +129,7 @@ export function PublishedResultsPage() {
         <div className="results-hero-copy">
           <span className="results-eyebrow"><SafetyCertificateOutlined /> THÔNG TIN TUYỂN DỤNG</span>
           <h1>Tra cứu kết quả tuyển dụng</h1>
-          <p>Nhập mã hồ sơ để theo dõi kết quả sơ tuyển và các vòng thi đã được công bố.</p>
+          <p>Nhập mã hồ sơ và số CCCD/CMND (như trên phiếu đăng ký) để xem kết quả và nộp phúc khảo.</p>
           <form className="results-lookup" onSubmit={(event) => { event.preventDefault(); runLookup() }}>
             <label htmlFor="results-tracking-code">Mã hồ sơ</label>
             <div className="results-search-control">
@@ -137,11 +142,22 @@ export function PublishedResultsPage() {
                 value={lookupInput}
                 onChange={(event) => setLookupInput(event.target.value)}
               />
+            </div>
+            <label htmlFor="results-identity" style={{ marginTop: 12 }}>Số CCCD/CMND</label>
+            <div className="results-search-control">
+              <Input
+                id="results-identity"
+                allowClear
+                autoComplete="off"
+                inputMode="numeric"
+                placeholder="Số trên phiếu đăng ký dự tuyển"
+                value={identityInput}
+                onChange={(event) => setIdentityInput(event.target.value)}
+              />
               <Button type="primary" htmlType="submit" loading={lookup.isFetching}>
                 Tra cứu
               </Button>
             </div>
-            <span className="results-lookup-hint">Mã hồ sơ được cung cấp khi bạn đăng ký ứng tuyển.</span>
           </form>
         </div>
       </section>
@@ -153,8 +169,8 @@ export function PublishedResultsPage() {
           onRetry={() => void lookup.refetch()}
         />
       ) : null}
-      {submittedCode && lookup.isSuccess && matches.length === 0 ? (
-        <Empty description="Không tìm thấy hồ sơ phù hợp trong các kết quả đã công bố." />
+      {submittedCode && submittedIdentity && lookup.isSuccess && matches.length === 0 ? (
+        <Empty description="Không tìm thấy hồ sơ phù hợp (kiểm tra mã hồ sơ và số CCCD/CMND)." />
       ) : null}
       {matches.length > 1 && !selectedMatch ? (
         <Card size="small" title="Chọn hồ sơ phù hợp" style={{ marginBottom: 24 }}>
@@ -215,17 +231,24 @@ export function PublishedResultsPage() {
               Chưa có kết quả vòng thi được công bố cho hồ sơ này.
             </Typography.Paragraph>
           ) : (
-            personal.scores.map((row) => (
-              <div key={publicationGroupKey(row)} className="results-round">
-                <div className="results-round-heading"><span className="results-round-dot"><CheckCircleOutlined /></span><Typography.Text strong>{row.roundName}</Typography.Text></div>
+            Array.from(new Set(personal.scores.map((row) => row.roundId))).map((roundId) => {
+              const roundScores = personal.scores.filter((row) => row.roundId === roundId)
+              const written = roundScores.find((row) => row.scope === 'Written' && row.publicationKind !== 'Regrading')
+              const regrading = roundScores.find((row) => row.scope === 'Written' && row.publicationKind === 'Regrading')
+              const visibleScores = roundScores.filter((row) => row !== regrading || !written || !canShowPortalRegrading(written))
+              return <div key={roundId} className="results-round">
+                <div className="results-round-heading"><span className="results-round-dot"><CheckCircleOutlined /></span><Typography.Text strong>{roundScores[0].roundName}</Typography.Text></div>
+                {visibleScores.map((row) => <div key={publicationGroupKey(row)} className="results-round-section">
+                {roundScores.length > 1 && <Typography.Text strong>{row.scope === 'Written' ? 'Kết quả thi viết ban đầu' : row.publicationKind === 'Regrading' ? 'Kết quả phúc khảo' : 'Kết quả tổng hợp'}</Typography.Text>}
                 <PublicationMeta
                   publishedAt={row.publishedAt}
                   requestDeadlineAt={row.requestDeadlineAt}
                 />
-                <Space wrap>
+                <div className="results-score-grid">
                   {scoreValueColumns(row).map((col) => (
-                    <Typography.Text key={String(col.title)}>
-                      {String(col.title)}:{' '}
+                    <div className="results-score-item" key={String(col.title)}>
+                      <span className="results-score-label">{row.scope === 'Written' && col.title === 'Điểm viết' ? 'Điểm viết ban đầu' : String(col.title)}</span>
+                      <strong className="results-score-value">
                       {col.title === 'Điểm viết'
                         ? formatScore(row.writtenScore)
                         : col.title === 'Điểm phỏng vấn'
@@ -233,12 +256,23 @@ export function PublishedResultsPage() {
                           : col.title === 'Điểm tổng hợp'
                             ? formatScore(row.score)
                             : formatScore(row.score ?? row.writtenScore)}
-                    </Typography.Text>
+                      </strong>
+                    </div>
                   ))}
-                  <span>Kết quả: {roundOutcomeTag(row)}</span>
-                </Space>
+                  {row.scope !== 'Written' && <div className="results-score-item"><span className="results-score-label">Kết quả</span><span className="results-score-value">{roundOutcomeTag(row)}</span></div>}
+                </div>
+                {selectedMatch && submittedIdentity && (!written || row === written) ? (
+                  <PortalRegradingPanel
+                    noticeId={selectedMatch.noticeId}
+                    trackingCode={selectedMatch.trackingCode}
+                    identityNumber={submittedIdentity}
+                    score={row}
+                    publishedRegrading={row === written ? regrading : undefined}
+                  />
+                ) : null}
+                </div>)}
               </div>
-            ))
+            })
           )}
           {personal.final ? (
             <Typography.Paragraph type="secondary" style={{ marginTop: 12 }}>
@@ -394,7 +428,7 @@ function PublishedScoreTables({ scores }: { scores: Score[] }) {
   const groups = useMemo(() => {
     const map = new Map<string, Score[]>()
     for (const row of scores) {
-      const key = publicationGroupKey(row)
+      const key = row.roundId
       const list = map.get(key) ?? []
       list.push(row)
       map.set(key, list)
@@ -410,55 +444,40 @@ function PublishedScoreTables({ scores }: { scores: Score[] }) {
     <Space direction="vertical" size={24} style={{ width: '100%' }}>
       {groups.map((rows) => {
         const sample = rows[0]
-        const uniquePublished = new Set(rows.map((x) => x.publishedAt))
-        const uniqueDeadline = new Set(rows.map((x) => x.requestDeadlineAt).filter(Boolean))
-        const showDateColumn = uniquePublished.size > 1
-        const showDeadlineColumn = uniqueDeadline.size > 1
+        const hasWritten = rows.some((row) => row.scope === 'Written' && row.publicationKind !== 'Regrading')
+        const hasAggregate = rows.some((row) => (row.scope ?? 'Aggregate') === 'Aggregate' && row.publicationKind !== 'Regrading')
+        const candidates = Array.from(new Map(rows.map((row) => [`${row.trackingCode}|${row.positionId}`, row])).values()).map((row) => {
+          const related = rows.filter((item) => item.trackingCode === row.trackingCode && item.positionId === row.positionId)
+          return {
+            ...row,
+            initialWritten: related.find((item) => item.scope === 'Written' && item.publicationKind !== 'Regrading'),
+            regrading: related.find((item) => item.publicationKind === 'Regrading'),
+            aggregate: related.find((item) => (item.scope ?? 'Aggregate') === 'Aggregate' && item.publicationKind !== 'Regrading'),
+          }
+        })
+        const publications = Array.from(new Map(rows.map((row) => [publicationGroupKey(row), row])).values())
         return (
-          <div key={publicationGroupKey(sample)}>
+          <div key={sample.roundId}>
             <Typography.Text strong>{sample.roundName}</Typography.Text>
-            {!showDateColumn ? (
-              <PublicationMeta
-                publishedAt={sample.publishedAt}
-                requestDeadlineAt={!showDeadlineColumn ? sample.requestDeadlineAt : null}
-              />
-            ) : (
-              <div />
-            )}
-            <Table<Score>
-              rowKey={(row) => `${publicationGroupKey(row)}-${row.trackingCode}`}
+            {publications.filter((publication) => publication.publicationKind !== 'Regrading' && (!hasAggregate || (publication.scope ?? 'Aggregate') === 'Aggregate')).map((publication) => <div key={publicationGroupKey(publication)}>
+              <Typography.Text type="secondary">Công bố {formatPublishedAt(publication.publishedAt)}{publication.requestDeadlineAt ? ` · Hạn phúc khảo: ${formatPublishedAt(publication.requestDeadlineAt)}` : ''}</Typography.Text>
+            </div>)}
+            <Table<(typeof candidates)[number]>
+              rowKey={(row) => `${row.trackingCode}-${row.positionId}`}
               size="small"
               scroll={{ x: 900 }}
               pagination={false}
-              dataSource={rows}
+              dataSource={candidates}
               columns={[
-                ...identityColumns<Score>(),
-                ...scoreValueColumns(sample),
+                ...identityColumns<(typeof candidates)[number]>(),
+                ...(hasWritten && !hasAggregate ? [{ title: 'Điểm viết', width: 140, align: 'center' as const, render: (_: unknown, row: (typeof candidates)[number]) => formatScore(row.regrading?.writtenScore ?? row.regrading?.score ?? row.initialWritten?.writtenScore ?? row.initialWritten?.score) }] : []),
+                ...(hasAggregate ? scoreValueColumns(rows.find((row) => (row.scope ?? 'Aggregate') === 'Aggregate' && row.publicationKind !== 'Regrading')!).map((column) => ({ title: String(column.title), width: 130, align: 'center' as const, render: (_: unknown, row: (typeof candidates)[number]) => column.title === 'Điểm viết' ? formatScore(row.aggregate?.writtenScore) : column.title === 'Điểm phỏng vấn' ? formatScore(row.aggregate?.interviewScore) : formatScore(row.aggregate?.score ?? row.aggregate?.writtenScore) })) : []),
                 {
                   title: 'Kết quả',
                   width: 130,
                   align: 'center',
-                  render: (_, row) => roundOutcomeTag(row),
+                  render: (_, row) => row.aggregate ? roundOutcomeTag(row.aggregate) : '—',
                 },
-                ...(showDateColumn
-                  ? [
-                      {
-                        title: 'Ngày công bố',
-                        width: 160,
-                        render: (_: unknown, row: Score) => formatPublishedAt(row.publishedAt),
-                      },
-                    ]
-                  : []),
-                ...(showDeadlineColumn
-                  ? [
-                      {
-                        title: 'Hạn phúc khảo',
-                        width: 160,
-                        render: (_: unknown, row: Score) =>
-                          row.requestDeadlineAt ? formatPublishedAt(row.requestDeadlineAt) : '—',
-                      },
-                    ]
-                  : []),
               ]}
             />
           </div>

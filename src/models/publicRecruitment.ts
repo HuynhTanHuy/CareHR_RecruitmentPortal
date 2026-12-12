@@ -454,3 +454,27 @@ export type Score = {
 }
 export type Final = { positionId: string; positionTitle?: string | null; trackingCode: string; fullName: string; publishedAt: string }
 export type Published = Notice & { screeningPublishedAt?: string | null; screening: Screening[]; scores: Score[]; final: Final[] }
+
+export type PortalRegradingStatus = {
+  roundId: string
+  scope: string
+  publicationItemId: string
+  originalScore: number
+  publishedAt: string
+  requestDeadlineAt?: string | null
+  canSubmit: boolean
+  blockReason?: string | null
+  requestId?: string | null
+  requestStatus?: string | null
+  receivedAt?: string | null
+  requestContent?: string | null
+  rejectionReason?: string | null
+  regradedScore?: number | null
+  regradingPublishedAt?: string | null
+}
+
+export type PortalRegradingSubmitResult = {
+  requestId: string
+  status: string
+  receivedAt: string
+}

@@ -1281,6 +1281,14 @@ a {
 .results-round-dot { color: #189556; font-size: 16px; }
 .results-round .results-meta { margin: 4px 0 9px 25px; font-size: 12px; }
 .results-round .ant-space { margin-left: 25px; }
+.results-round-section { margin: 16px 0 0 25px; padding-top: 16px; border-top: 1px solid #e2ebe4; }
+.results-round-section .results-meta { margin: 4px 0 12px; }
+.results-round-section .ant-space { margin-left: 0; }
+.results-score-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 12px 0; }
+.results-score-item { min-width: 0; padding: 10px 12px; background: #fff; border: 1px solid #e4ede6; border-radius: 8px; }
+.results-score-label { display: block; color: #6c7d72; font-size: 12px; }
+.results-score-value { display: block; margin-top: 4px; color: #1d5035; font-size: 18px; font-weight: 600; }
+@media (max-width: 575px) { .results-round-section { margin-left: 0; } .results-score-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .results-section { margin-top: 0; padding: 28px; background: #fff; border: 1px solid #e3ebe5; border-radius: 18px; box-shadow: 0 8px 28px rgba(19,65,40,.05); }
 .results-section-heading { margin-bottom: 22px; }
 .results-page .results-section h2 { margin: 7px 0 4px; text-align: left; color: #173e29; font-size: 22px; letter-spacing: -.015em; }

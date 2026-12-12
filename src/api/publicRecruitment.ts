@@ -3,6 +3,8 @@ import type {
   ApiResult,
   Notice,
   Published,
+  PortalRegradingStatus,
+  PortalRegradingSubmitResult,
   PublishedMatch,
   PublicJobDetail,
   PublicJobList,
@@ -206,14 +208,57 @@ export async function getPublishedResults(noticeId: string): Promise<Published> 
   }
 }
 
-export async function lookupPublishedResults(trackingCode: string): Promise<PublishedMatch[]> {
+export async function lookupPublishedResults(
+  trackingCode: string,
+  identityNumber?: string,
+): Promise<PublishedMatch[]> {
   try {
     const response = await apiClient.get<ApiResult<PublishedMatch[]>>(
       `${NOTICES_URL}/published-results/lookup`,
-      { params: { trackingCode } },
+      { params: { trackingCode, identityNumber: identityNumber?.trim() || undefined },
+      },
     )
     return unwrapResult(response.data)
   } catch (error) {
     throw toRequestError(error, 'Không tra cứu được kết quả.')
+  }
+}
+
+export async function getPortalRegradingStatus(
+  noticeId: string,
+  trackingCode: string,
+  identityNumber: string,
+  roundId: string,
+  scope = 'Written',
+): Promise<PortalRegradingStatus> {
+  try {
+    const response = await apiClient.get<ApiResult<PortalRegradingStatus>>(
+      `${NOTICES_URL}/${noticeId}/portal/regrading-status`,
+      { params: { trackingCode, identityNumber, roundId, scope } },
+    )
+    return unwrapResult(response.data)
+  } catch (error) {
+    throw toRequestError(error, 'Không tải được trạng thái phúc khảo.')
+  }
+}
+
+export async function submitPortalRegrading(
+  noticeId: string,
+  body: {
+    trackingCode: string
+    identityNumber: string
+    roundId: string
+    scope?: string
+    requestContent: string
+  },
+): Promise<PortalRegradingSubmitResult> {
+  try {
+    const response = await apiClient.post<ApiResult<PortalRegradingSubmitResult>>(
+      `${NOTICES_URL}/${noticeId}/portal/regrading-requests`,
+      body,
+    )
+    return unwrapResult(response.data)
+  } catch (error) {
+    throw toRequestError(error, 'Không gửi được đơn phúc khảo.')
   }
 }
