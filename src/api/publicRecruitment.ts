@@ -3,6 +3,7 @@ import type {
   ApiResult,
   Notice,
   Published,
+  PublishedMatch,
   PublicJobDetail,
   PublicJobList,
   PublicQualificationPayload,
@@ -202,5 +203,17 @@ export async function getPublishedResults(noticeId: string): Promise<Published> 
     return unwrapResult(response.data)
   } catch (error) {
     throw toRequestError(error, 'Không tải được kết quả công bố.')
+  }
+}
+
+export async function lookupPublishedResults(trackingCode: string): Promise<PublishedMatch[]> {
+  try {
+    const response = await apiClient.get<ApiResult<PublishedMatch[]>>(
+      `${NOTICES_URL}/published-results/lookup`,
+      { params: { trackingCode } },
+    )
+    return unwrapResult(response.data)
+  } catch (error) {
+    throw toRequestError(error, 'Không tra cứu được kết quả.')
   }
 }

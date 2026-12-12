@@ -423,7 +423,34 @@ export function allowsPortalApplications(codes?: string | null): boolean {
 }
 
 export type Notice = { noticeId: string; title: string }
-export type Screening = { trackingCode: string; fullName: string; positionTitle: string; result: number }
-export type Score = { roundId: string; scope?: 'Written' | 'Aggregate'; publicationKind?: 'Initial' | 'Regrading'; roundName: string; positionId: string; positionTitle: string; trackingCode: string; fullName: string; score: number | null; writtenScore?: number | null; interviewScore?: number | null; writtenAbsent?: boolean | null; interviewAbsent?: boolean | null; outcome: number | null; isAbsent: boolean; publishedAt: string; requestDeadlineAt?: string | null }
-export type Final = { positionId: string; positionTitle: string; trackingCode: string; fullName: string; publishedAt: string }
+export type PublishedMatch = {
+  noticeId: string
+  title: string
+  trackingCode: string
+  fullName: string
+  positionTitle?: string | null
+}
+export type Screening = { trackingCode: string; fullName: string; positionTitle?: string | null; result: number }
+export type Score = {
+  roundId: string
+  scope?: 'Written' | 'Aggregate'
+  publicationKind?: 'Initial' | 'Regrading'
+  roundName: string
+  formCode?: string | null
+  isProfileReview?: boolean
+  positionId: string
+  positionTitle?: string | null
+  trackingCode: string
+  fullName: string
+  score: number | null
+  writtenScore?: number | null
+  interviewScore?: number | null
+  writtenAbsent?: boolean | null
+  interviewAbsent?: boolean | null
+  outcome: number | null
+  isAbsent: boolean
+  publishedAt: string
+  requestDeadlineAt?: string | null
+}
+export type Final = { positionId: string; positionTitle?: string | null; trackingCode: string; fullName: string; publishedAt: string }
 export type Published = Notice & { screeningPublishedAt?: string | null; screening: Screening[]; scores: Score[]; final: Final[] }

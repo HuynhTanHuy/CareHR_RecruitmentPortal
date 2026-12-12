@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { PlusOutlined } from '@ant-design/icons'
+import { PlusOutlined, SoundOutlined } from '@ant-design/icons'
 
 import { hasText } from '@/components/StateViews'
 import { usePublicJobs } from '@/hooks/usePublicRecruitment'
@@ -21,6 +21,10 @@ export function EmployerHeader() {
           <span>
             <span className="employer-name">{hospitalName}</span>
           </span>
+        </Link>
+        <Link to="/results" className="employer-results-link">
+          <SoundOutlined aria-hidden />
+          Kết quả tuyển dụng
         </Link>
       </div>
     </header>

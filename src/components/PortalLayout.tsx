@@ -1,4 +1,4 @@
-import { Link, Outlet } from '@tanstack/react-router'
+import { Outlet } from '@tanstack/react-router'
 
 import { EmployerHeader } from '@/components/EmployerHeader'
 import { hasText } from '@/components/StateViews'
@@ -11,7 +11,6 @@ export function PortalLayout() {
   return (
     <div className="portal-shell">
       <EmployerHeader />
-      <nav className="page-width" aria-label="Điều hướng kết quả"><Link to="/results">Kết quả tuyển dụng</Link></nav>
       <main className="portal-main">
         <Outlet />
       </main>
