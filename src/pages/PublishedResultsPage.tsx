@@ -218,7 +218,9 @@ export function PublishedResultsPage() {
             </Descriptions.Item>
             <Descriptions.Item label="Trúng tuyển chính thức">
               {personal.final ? (
-                <Tag color="success">Trúng tuyển</Tag>
+                personal.final.isCancellation
+                  ? <Tag color="error">Đã hủy kết quả trúng tuyển</Tag>
+                  : <Tag color="success">Trúng tuyển</Tag>
               ) : personal.data.final.length > 0 ? (
                 'Không có trong danh sách đã công bố'
               ) : (
@@ -276,7 +278,7 @@ export function PublishedResultsPage() {
           )}
           {personal.final ? (
             <Typography.Paragraph type="secondary" style={{ marginTop: 12 }}>
-              Ngày công bố trúng tuyển: {formatPublishedAt(personal.final.publishedAt)}
+              {personal.final.isCancellation ? 'Ngày công bố kết quả hủy' : 'Ngày công bố trúng tuyển'}: {formatPublishedAt(personal.final.publishedAt)}
             </Typography.Paragraph>
           ) : null}
         </Card>
@@ -391,7 +393,9 @@ export function PublishedResultsPage() {
                         title: 'Kết quả tuyển dụng',
                         width: 160,
                         align: 'center',
-                        render: () => <Tag color="success">Trúng tuyển</Tag>,
+                        render: (_: unknown, row: Final) => row.isCancellation
+                          ? <Tag color="error">Đã hủy kết quả trúng tuyển</Tag>
+                          : <Tag color="success">Trúng tuyển</Tag>,
                       },
                       ...(new Set(listData.final.map((x) => x.publishedAt)).size > 1
                         ? [

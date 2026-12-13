@@ -452,7 +452,7 @@ export type Score = {
   publishedAt: string
   requestDeadlineAt?: string | null
 }
-export type Final = { positionId: string; positionTitle?: string | null; trackingCode: string; fullName: string; publishedAt: string }
+export type Final = { positionId: string; positionTitle?: string | null; trackingCode: string; fullName: string; publishedAt: string; decision: number; isCancellation: boolean }
 export type Published = Notice & { screeningPublishedAt?: string | null; screening: Screening[]; scores: Score[]; final: Final[] }
 
 export type PortalRegradingStatus = {
