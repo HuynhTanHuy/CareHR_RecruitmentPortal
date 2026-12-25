@@ -91,18 +91,29 @@ export async function downloadPublicRegistrationForm(
       `${APPLICATIONS_URL}/form/${publicAccessToken}`,
       { responseType: 'blob' },
     )
-    const blob = new Blob([response.data], { type: 'application/pdf' })
+    const contentType = String(
+      response.headers['content-type'] ?? 'application/octet-stream',
+    )
+    const blob = new Blob([response.data], { type: contentType })
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = fileName
+    link.download = fileNameFromDisposition(response.headers['content-disposition']) || fileName
     document.body.appendChild(link)
     link.click()
     link.remove()
     URL.revokeObjectURL(url)
   } catch (error) {
-    throw toRequestError(error, 'Không tải được phiếu đăng ký PDF.')
+    throw toRequestError(error, 'Không tải được phiếu đăng ký.')
   }
+}
+
+function fileNameFromDisposition(header?: string): string | undefined {
+  if (!header) return undefined
+  const utf = /filename\*=UTF-8''([^;]+)/i.exec(header)
+  if (utf?.[1]) return decodeURIComponent(utf[1])
+  const ascii = /filename="?([^";]+)"?/i.exec(header)
+  return ascii?.[1]
 }
 
 function appendIf(form: FormData, name: string, value?: string | null) {

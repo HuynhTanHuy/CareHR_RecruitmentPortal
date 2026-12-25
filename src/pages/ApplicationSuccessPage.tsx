@@ -36,10 +36,10 @@ export function ApplicationSuccessPage() {
     try {
       await downloadPublicRegistrationForm(
         publicAccessToken,
-        `PhieuDangKy_${trackingCode ?? 'hoso'}.pdf`,
+        `PhieuDangKy_${trackingCode ?? 'hoso'}`,
       )
     } catch (err) {
-      message.error(err instanceof Error ? err.message : 'Không tải được phiếu PDF.')
+      message.error(err instanceof Error ? err.message : 'Không tải được phiếu đăng ký.')
     } finally {
       setDownloading(false)
     }
@@ -107,7 +107,7 @@ export function ApplicationSuccessPage() {
             <div className="apply-success-actions">
               {publicAccessToken ? (
                 <Button size="large" loading={downloading} onClick={() => void handleDownload()}>
-                  Tải phiếu đăng ký (PDF)
+                  Tải phiếu đăng ký
                 </Button>
               ) : null}
               <Link to="/" search={loadJobListSearch()}>
