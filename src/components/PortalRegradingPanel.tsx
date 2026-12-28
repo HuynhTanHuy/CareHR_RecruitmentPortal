@@ -12,11 +12,16 @@ const STATUS_LABEL: Record<string, string> = {
   Decided: 'Đã quyết định',
 }
 
+/** Vòng chỉ thi viết phúc khảo trên điểm của cả vòng, không có bản công bố điểm viết riêng. */
+function isWrittenExam(score: Score) {
+  return score.scope === 'Aggregate' && score.formCode?.toLowerCase() === 'writtenexam'
+}
+
 export function canShowPortalRegrading(score: Score) {
   if (score.publicationKind === 'Regrading') return false
   if (score.isAbsent || score.writtenAbsent) return false
   if (!score.requestDeadlineAt) return false
-  if (score.scope === 'Written') return true
+  if (score.scope === 'Written' || isWrittenExam(score)) return true
   return score.writtenScore != null && score.formCode?.toLowerCase() === 'writteninterview'
 }
 
@@ -32,11 +37,12 @@ export function PortalRegradingPanel({ noticeId, trackingCode, identityNumber, s
   const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
   const [form] = Form.useForm<{ requestContent: string }>()
+  const scope = isWrittenExam(score) ? 'Aggregate' : 'Written'
 
   const statusQuery = useQuery({
     queryKey: ['portal-regrading', noticeId, trackingCode, identityNumber, score.roundId],
     queryFn: () =>
-      getPortalRegradingStatus(noticeId, trackingCode, identityNumber, score.roundId, 'Written'),
+      getPortalRegradingStatus(noticeId, trackingCode, identityNumber, score.roundId, scope),
     enabled: !!noticeId && !!trackingCode && !!identityNumber && canShowPortalRegrading(score),
   })
 
@@ -46,7 +52,7 @@ export function PortalRegradingPanel({ noticeId, trackingCode, identityNumber, s
         trackingCode,
         identityNumber,
         roundId: score.roundId,
-        scope: 'Written',
+        scope,
         requestContent,
       }),
     onSuccess: () => {
@@ -96,7 +102,7 @@ export function PortalRegradingPanel({ noticeId, trackingCode, identityNumber, s
           {status.rejectionReason ? (
             <Typography.Text type="danger">Lý do từ chối: {status.rejectionReason}</Typography.Text>
           ) : null}
-          {!publishedRegrading && status.regradedScore != null && status.regradingPublishedAt ? (
+          {!publishedRegrading && status.requestStatus === 'Decided' && status.regradedScore != null && status.regradingPublishedAt ? (
             <Typography.Text>
               Điểm phúc khảo: <strong>{status.regradedScore}</strong>
               {` · Công bố ${formatPublishedAt(status.regradingPublishedAt)}`}

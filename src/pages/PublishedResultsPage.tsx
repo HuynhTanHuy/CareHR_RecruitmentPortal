@@ -237,11 +237,15 @@ export function PublishedResultsPage() {
               const roundScores = personal.scores.filter((row) => row.roundId === roundId)
               const written = roundScores.find((row) => row.scope === 'Written' && row.publicationKind !== 'Regrading')
               const regrading = roundScores.find((row) => row.scope === 'Written' && row.publicationKind === 'Regrading')
-              const visibleScores = roundScores.filter((row) => row !== regrading || !written || !canShowPortalRegrading(written))
+              // Bản sau phúc khảo gồm cả người không nộp đơn, nên chỉ hiện riêng khi điểm hoặc kết quả đã đổi.
+              const initialExam = roundScores.find((row) => row.formCode === 'WrittenExam' && row.publicationKind !== 'Regrading')
+              const isUnchangedExam = (row: Score) => !!initialExam && row.publicationKind === 'Regrading'
+                && row.score === initialExam.score && row.outcome === initialExam.outcome
+              const visibleScores = roundScores.filter((row) => (row !== regrading || !written || !canShowPortalRegrading(written)) && !isUnchangedExam(row))
               return <div key={roundId} className="results-round">
                 <div className="results-round-heading"><span className="results-round-dot"><CheckCircleOutlined /></span><Typography.Text strong>{roundScores[0].roundName}</Typography.Text></div>
                 {visibleScores.map((row) => <div key={publicationGroupKey(row)} className="results-round-section">
-                {roundScores.length > 1 && <Typography.Text strong>{row.scope === 'Written' ? 'Kết quả thi viết ban đầu' : row.publicationKind === 'Regrading' ? 'Kết quả phúc khảo' : 'Kết quả tổng hợp'}</Typography.Text>}
+                {roundScores.length > 1 && <Typography.Text strong>{row.scope === 'Written' || (row.formCode === 'WrittenExam' && row.publicationKind !== 'Regrading') ? 'Kết quả thi viết ban đầu' : row.publicationKind === 'Regrading' ? 'Kết quả phúc khảo' : 'Kết quả tổng hợp'}</Typography.Text>}
                 <PublicationMeta
                   publishedAt={row.publishedAt}
                   requestDeadlineAt={row.requestDeadlineAt}
@@ -456,7 +460,9 @@ function PublishedScoreTables({ scores }: { scores: Score[] }) {
             ...row,
             initialWritten: related.find((item) => item.scope === 'Written' && item.publicationKind !== 'Regrading'),
             regrading: related.find((item) => item.publicationKind === 'Regrading'),
-            aggregate: related.find((item) => (item.scope ?? 'Aggregate') === 'Aggregate' && item.publicationKind !== 'Regrading'),
+            // Vòng chỉ thi viết: điểm sau phúc khảo thay cho điểm ban đầu của cả vòng.
+            aggregate: related.find((item) => item.formCode === 'WrittenExam' && item.publicationKind === 'Regrading')
+              ?? related.find((item) => (item.scope ?? 'Aggregate') === 'Aggregate' && item.publicationKind !== 'Regrading'),
           }
         })
         const publications = Array.from(new Map(rows.map((row) => [publicationGroupKey(row), row])).values())
