@@ -430,7 +430,10 @@ export function ApplyPage() {
                         <Form.Item
                           name="email"
                           label="Email"
-                          rules={[{ type: 'email', message: 'Email không hợp lệ.' }]}
+                          rules={[
+                            { required: true, message: 'Vui lòng nhập email.' },
+                            { type: 'email', message: 'Email không hợp lệ.' },
+                          ]}
                         >
                           <Input placeholder="email@example.com" maxLength={200} />
                         </Form.Item>
